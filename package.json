@@ -1,0 +1,35 @@
+{
+  "name": "mantis",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Mantis \u2014 system resource monitor for Windows, macOS and Linux",
+  "author": "ksalokya",
+  "homepage": "https://github.com/ksalokya/mantis",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ksalokya/mantis.git"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @mantis/desktop dev",
+    "dev:web": "pnpm --filter @mantis/website dev",
+    "build": "pnpm --filter @mantis/desktop build && pnpm --filter @mantis/website build",
+    "build:web": "pnpm --filter @mantis/website build",
+    "dist": "pnpm --filter @mantis/desktop dist",
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "probe": "tsx scripts/probe.ts",
+    "screen": "tsx scripts/screen.ts",
+    "test": "tsx --test packages/platform/test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

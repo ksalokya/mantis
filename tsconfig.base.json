@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@mantis/core": ["./packages/core/src/index.ts"],
+      "@mantis/platform": ["./packages/platform/src/index.ts"],
+      "@mantis/ui": ["./packages/ui/src/index.ts"],
+      "@mantis/screen-*": ["./screens/*"]
+    }
+  }
+}
