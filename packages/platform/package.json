@@ -1,0 +1,12 @@
+{
+  "name": "@mantis/platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "description": "OS adapters for Windows, macOS and Linux. Read-only monitoring and writable fan control are separate capabilities.",
+  "dependencies": {
+    "@mantis/core": "workspace:*"
+  }
+}
