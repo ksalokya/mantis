@@ -1,0 +1,15 @@
+{
+  "name": "@mantis/ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "description": "Mantis design system: tokens, light/dark/auto themes, components and data hooks",
+  "dependencies": {
+    "@mantis/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}
