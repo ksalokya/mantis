@@ -1,0 +1,55 @@
+appId: app.mantis.monitor
+productName: Mantis
+copyright: Copyright © 2026 ksalokya
+directories:
+  output: release/${version}
+  buildResources: build
+files:
+  - out/**/*
+  - resources/**/*
+  - package.json
+asar: true
+publish:
+  provider: github
+  owner: ksalokya
+  repo: mantis
+
+win:
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+    - target: portable
+      arch: [x64]
+  artifactName: Mantis-${version}-win-${arch}.${ext}
+portable:
+  artifactName: Mantis-${version}-win-${arch}-portable.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+
+mac:
+  category: public.app-category.utilities
+  target:
+    - target: dmg
+      arch: [universal]
+    - target: zip
+      arch: [universal]
+  artifactName: Mantis-${version}-mac-${arch}.${ext}
+  hardenedRuntime: true
+  darkModeSupport: true
+
+linux:
+  category: System;Monitor
+  maintainer: ksalokya
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
+    - target: deb
+      arch: [x64]
+    - target: rpm
+      arch: [x64]
+  artifactName: Mantis-${version}-linux-${arch}.${ext}
+  desktop:
+    Name: Mantis
+    Comment: System resource monitor
