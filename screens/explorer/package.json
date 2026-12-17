@@ -1,0 +1,16 @@
+{
+  "name": "@mantis/screen-explorer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./meta": "./meta.ts",
+    "./be": "./be/index.ts",
+    "./fe": "./fe/index.tsx"
+  },
+  "dependencies": {
+    "@mantis/core": "workspace:*",
+    "@mantis/platform": "workspace:*",
+    "@mantis/ui": "workspace:*"
+  }
+}
