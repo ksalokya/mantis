@@ -10,9 +10,9 @@ import { DOWNLOADS, OS_LABEL, RELEASES, SOURCE, VERSION, detectOs, downloadUrl, 
 function useReveal() {
   useEffect(() => {
     const els = document.querySelectorAll<HTMLElement>('.reveal');
-    if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return; }
+    if (!('IntersectionObserver' in window)) { els.forEach((e) => e.setAttribute('data-in', '')); return; }
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      if (e.isIntersecting) { e.target.setAttribute('data-in', ''); io.unobserve(e.target); }
     }), { rootMargin: '0px 0px -8% 0px' });
     els.forEach((e) => io.observe(e));
     return () => io.disconnect();

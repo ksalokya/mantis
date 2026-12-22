@@ -172,8 +172,8 @@ section { padding: 96px 0; scroll-margin-top: 68px; }
 
 /* ---------- Reveal on scroll ---------- */
 .reveal { opacity: 0; translate: 0 18px; transition: opacity 0.7s ease, translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.reveal.in { opacity: 1; translate: 0 0; }
-.feature.reveal.in:hover, .honest.reveal.in:hover { translate: 0 0; }
+.reveal[data-in] { opacity: 1; translate: 0 0; }
+.feature.reveal[data-in]:hover, .honest.reveal[data-in]:hover { translate: 0 0; }
 
 /* ---------- "When was it slow?" ---------- */
 .slow-chart { position: relative; height: 190px; margin-top: 12px; }
