@@ -112,15 +112,31 @@ pnpm check          # types, tests and both builds — run before pushing
 <details>
 <summary><b>Build installers</b></summary>
 
+**Release (all three systems):** set `version` in `apps/desktop/package.json`, commit, then tag and push:
+
 ```bash
-pnpm --filter @mantis/desktop dist:win     # NSIS installer + portable .exe
-pnpm --filter @mantis/desktop dist:mac     # universal .dmg + .zip
-pnpm --filter @mantis/desktop dist:linux   # AppImage, .deb, .rpm
+git tag v1.0.0 && git push origin v1.0.0
 ```
 
-Build each one on its own system: the Mac installer on a Mac, the Windows one on Windows. The files land in `apps/desktop/release/<version>/`.
+The [Release workflow](.github/workflows/release.yml) builds on Windows, macOS and Linux runners, then publishes a GitHub release with every installer and `SHA256SUMS.txt`. The website's download links point at these file names. To test a build without releasing, run the workflow by hand from the Actions tab and download the files from the run.
 
-This repo has no GitHub Actions, so pushing never uses paid build minutes. Run `pnpm check` on your computer before you push instead.
+| System | Files |
+|---|---|
+| Windows | `.exe` installer (NSIS), x64 and ARM64 |
+| macOS | `.dmg`, universal (Apple silicon and Intel) |
+| Linux | `.AppImage`, `.deb` and `.rpm`, x64 and ARM64 |
+
+**Build on your own computer:**
+
+```bash
+pnpm --filter @mantis/desktop dist:win     # on Windows
+pnpm --filter @mantis/desktop dist:mac     # on a Mac
+pnpm --filter @mantis/desktop dist:linux   # on Linux (the .rpm needs: sudo apt install rpm)
+```
+
+The files land in `apps/desktop/release/<version>/`.
+
+The builds are not code-signed. Windows SmartScreen asks once (More info → Run anyway). The Mac app is ad-hoc signed, so macOS asks once too (System Settings → Privacy & Security → Open Anyway).
 
 </details>
 

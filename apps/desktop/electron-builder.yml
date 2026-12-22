@@ -14,15 +14,11 @@ publish:
   owner: ksalokya
   repo: mantis
 
+# Architectures come from the dist:* scripts (--x64, --arm64, --universal), not from here,
+# so each Windows installer is built for one arch and keeps its own file name.
 win:
-  target:
-    - target: nsis
-      arch: [x64, arm64]
-    - target: portable
-      arch: [x64]
+  target: [nsis]
   artifactName: Mantis-${version}-win-${arch}.${ext}
-portable:
-  artifactName: Mantis-${version}-win-${arch}-portable.${ext}
 nsis:
   oneClick: false
   perMachine: false
@@ -30,25 +26,19 @@ nsis:
 
 mac:
   category: public.app-category.utilities
-  target:
-    - target: dmg
-      arch: [universal]
-    - target: zip
-      arch: [universal]
+  target: [dmg]
   artifactName: Mantis-${version}-mac-${arch}.${ext}
-  hardenedRuntime: true
   darkModeSupport: true
+  # No Apple Developer ID yet: skip real signing and ad-hoc sign in afterPack instead.
+  identity: null
+afterPack: scripts/after-pack.cjs
 
+# electron-builder spells the arch the way each package format expects:
+# AppImage x86_64/arm64, .deb amd64/arm64, .rpm x86_64/aarch64.
 linux:
   category: System;Monitor
   maintainer: ksalokya
-  target:
-    - target: AppImage
-      arch: [x64, arm64]
-    - target: deb
-      arch: [x64]
-    - target: rpm
-      arch: [x64]
+  target: [AppImage, deb, rpm]
   artifactName: Mantis-${version}-linux-${arch}.${ext}
   desktop:
     Name: Mantis

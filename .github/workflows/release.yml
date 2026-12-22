@@ -1,0 +1,100 @@
+# Builds the installers on Windows, macOS and Linux runners.
+# - Push a tag like v1.0.0: builds all three, then publishes a GitHub release with
+#   every installer and SHA256SUMS.txt, marked as the latest release.
+# - Run it by hand (Actions tab → Release → Run workflow): builds only; the files
+#   are attached to the run as artifacts so you can test them first.
+# Standard runners are free for public repositories.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux, os: ubuntu-latest }
+          - { name: win, os: windows-latest }
+          - { name: mac, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          app="v$(node -p "require('./apps/desktop/package.json').version")"
+          if [ "$app" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match apps/desktop/package.json ($app)"
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@v4 # version comes from packageManager in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Typecheck and test
+        if: matrix.name == 'linux'
+        run: pnpm typecheck && pnpm test
+
+      - name: Install rpmbuild
+        if: matrix.name == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
+      - name: Build installers
+        run: pnpm --filter @mantis/desktop dist:${{ matrix.name }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            apps/desktop/release/*/Mantis-*.exe
+            apps/desktop/release/*/Mantis-*.dmg
+            apps/desktop/release/*/Mantis-*.AppImage
+            apps/desktop/release/*/Mantis-*.deb
+            apps/desktop/release/*/Mantis-*.rpm
+
+  release:
+    name: Publish GitHub release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum Mantis-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Mantis $GITHUB_REF_NAME" \
+            --generate-notes \
+            --latest

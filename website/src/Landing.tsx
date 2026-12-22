@@ -87,8 +87,8 @@ const HONEST: [string, string, IconName][] = [
 ];
 
 const OS_NOTES: Record<Os, string[]> = {
-  windows: ['CPU, memory, disks, network, apps and battery wear', 'GPU through nvidia-smi and Windows counters', 'Temperatures and fans when LibreHardwareMonitor runs', 'Optional admin access adds drive temperature and wear', 'No fan control: Windows has no standard way to do it'],
-  macos: ['CPU, memory, disks, network, apps and battery health', 'CPU and memory in the menu bar', 'Whole-laptop power draw on battery', 'Optional admin access adds chip power and live clock speed, plus temperature and fans on Intel Macs', 'No temperatures or fans on Apple silicon yet'],
+  windows: ['CPU, memory, disks, network, apps and battery wear', 'GPU through nvidia-smi and Windows counters', 'Temperatures and fans when LibreHardwareMonitor runs', 'Optional admin access adds drive temperature and wear', 'No fan control: Windows has no standard way to do it', 'First launch: if SmartScreen warns, choose More info, then Run anyway'],
+  macos: ['CPU, memory, disks, network, apps and battery health', 'CPU and memory in the menu bar', 'Whole-laptop power draw on battery', 'Optional admin access adds chip power and live clock speed, plus temperature and fans on Intel Macs', 'No temperatures or fans on Apple silicon yet', 'First launch: if macOS blocks it, open System Settings → Privacy & Security and choose Open Anyway'],
   linux: ['Everything from /proc and /sys, no extra tools', 'Temperatures and fans through hwmon', 'Fan control through hwmon PWM (needs root or a udev rule)', 'Optional admin access adds drive health and memory details'],
 };
 

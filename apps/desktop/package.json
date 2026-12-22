@@ -14,10 +14,10 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
-    "dist": "electron-vite build && electron-builder --config electron-builder.yml",
-    "dist:win": "electron-vite build && electron-builder --config electron-builder.yml --win",
-    "dist:mac": "electron-vite build && electron-builder --config electron-builder.yml --mac",
-    "dist:linux": "electron-vite build && electron-builder --config electron-builder.yml --linux"
+    "dist": "electron-vite build && electron-builder --config electron-builder.yml --publish never",
+    "dist:win": "electron-vite build && electron-builder --config electron-builder.yml --publish never --win --x64 && electron-builder --config electron-builder.yml --publish never --win --arm64",
+    "dist:mac": "electron-vite build && electron-builder --config electron-builder.yml --publish never --mac --universal",
+    "dist:linux": "electron-vite build && electron-builder --config electron-builder.yml --publish never --linux --x64 --arm64"
   },
   "dependencies": {
     "@mantis/core": "workspace:*",
