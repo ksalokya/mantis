@@ -18,6 +18,7 @@
     "dev:web": "pnpm --filter @mantis/website dev",
     "build": "pnpm --filter @mantis/desktop build && pnpm --filter @mantis/website build",
     "build:web": "pnpm --filter @mantis/website build",
+    "build:pages": "rm -rf docs/assets docs/index.html docs/favicon.svg && SITE_BASE=/mantis/ pnpm --filter @mantis/website exec vite build --outDir ../docs --emptyOutDir false && touch docs/.nojekyll",
     "dist": "pnpm --filter @mantis/desktop dist",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
