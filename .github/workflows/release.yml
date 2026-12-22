@@ -21,7 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: linux, os: ubuntu-latest }
+          # 24.04, not latest: newer images ship rpm 6, which electron-builder's fpm can't drive.
+          - { name: linux, os: ubuntu-24.04 }
           - { name: win, os: windows-latest }
           - { name: mac, os: macos-latest }
     runs-on: ${{ matrix.os }}

@@ -38,6 +38,7 @@ afterPack: scripts/after-pack.cjs
 linux:
   category: System;Monitor
   maintainer: ksalokya
+  executableName: mantis
   target: [AppImage, deb, rpm]
   artifactName: Mantis-${version}-linux-${arch}.${ext}
   desktop:
