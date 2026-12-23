@@ -2,6 +2,7 @@
   "name": "mantis",
   "private": true,
   "version": "1.0.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "description": "Mantis \u2014 system resource monitor for Windows, macOS and Linux",
   "author": "ksalokya",
   "homepage": "https://github.com/ksalokya/mantis",

@@ -13,6 +13,7 @@ explains problems in plain language, and never changes anything without asking y
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Platforms](https://img.shields.io/badge/Windows%20·%20macOS%20·%20Linux-supported-2ea44f)
+![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)
 ![Version](https://img.shields.io/badge/version-1.0.1%20stable-brightgreen)
 
 <br/>
@@ -178,6 +179,17 @@ mantis/
 </details>
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces talk to each other.
+
+---
+
+## License
+
+Mantis is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- ✅ Use it, study it, change it and share it for **personal and other noncommercial** purposes (hobby projects, research, schools, charities).
+- ❌ **Commercial use is not allowed**, including selling it, bundling it into a paid product or using it in a business's operations.
+
+Want to use Mantis commercially? [Open an issue](https://github.com/ksalokya/mantis/issues) to ask about a separate license.
 
 <div align="center">
 <br/>
