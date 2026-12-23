@@ -13,7 +13,7 @@ explains problems in plain language, and never changes anything without asking y
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![Platforms](https://img.shields.io/badge/Windows%20·%20macOS%20·%20Linux-supported-2ea44f)
-![Version](https://img.shields.io/badge/version-1.0.0%20stable-brightgreen)
+![Version](https://img.shields.io/badge/version-1.0.1%20stable-brightgreen)
 
 <br/>
 

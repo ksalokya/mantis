@@ -1,7 +1,7 @@
 {
   "name": "@mantis/desktop",
   "productName": "Mantis",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Mantis desktop app (Electron) for Windows, macOS and Linux",
   "homepage": "https://github.com/ksalokya/mantis",
