@@ -3,6 +3,7 @@ import type { IconName } from '@mantis/core';
 import { ART, Chip, Icon, Logo, Segmented } from '@mantis/ui';
 import { AppWindow } from './AppWindow';
 import { Everyday, SlowDemo } from './Demos';
+import { FirstLaunch } from './FirstLaunch';
 import { RELEASE_CHANNEL } from '@mantis/core';
 import { DOWNLOADS, OS_LABEL, RELEASES, SOURCE, VERSION, detectOs, downloadUrl, type Os } from './os';
 
@@ -87,8 +88,8 @@ const HONEST: [string, string, IconName][] = [
 ];
 
 const OS_NOTES: Record<Os, string[]> = {
-  windows: ['CPU, memory, disks, network, apps and battery wear', 'GPU through nvidia-smi and Windows counters', 'Temperatures and fans when LibreHardwareMonitor runs', 'Optional admin access adds drive temperature and wear', 'No fan control: Windows has no standard way to do it', 'First launch: if SmartScreen warns, choose More info, then Run anyway'],
-  macos: ['CPU, memory, disks, network, apps and battery health', 'CPU and memory in the menu bar', 'Whole-laptop power draw on battery', 'Optional admin access adds chip power and live clock speed, plus temperature and fans on Intel Macs', 'No temperatures or fans on Apple silicon yet', 'First launch: if macOS blocks it, open System Settings → Privacy & Security and choose Open Anyway'],
+  windows: ['CPU, memory, disks, network, apps and battery wear', 'GPU through nvidia-smi and Windows counters', 'Temperatures and fans when LibreHardwareMonitor runs', 'Optional admin access adds drive temperature and wear', 'No fan control: Windows has no standard way to do it'],
+  macos: ['CPU, memory, disks, network, apps and battery health', 'CPU and memory in the menu bar', 'Whole-laptop power draw on battery', 'Optional admin access adds chip power and live clock speed, plus temperature and fans on Intel Macs', 'No temperatures or fans on Apple silicon yet'],
   linux: ['Everything from /proc and /sys, no extra tools', 'Temperatures and fans through hwmon', 'Fan control through hwmon PWM (needs root or a udev rule)', 'Optional admin access adds drive health and memory details', 'Ubuntu 24.04 and later: the .deb works as is; start the AppImage with --no-sandbox'],
 };
 
@@ -212,7 +213,7 @@ export function Landing() {
             <div className="dl-hero reveal">
               <Logo size={46} word={false} />
               <h2 className="display big">Get Mantis <span className="grad">{VERSION}</span></h2>
-              <p className="lead center">Free. No account. Pick your system.</p>
+              <p className="lead center">Free. No account. Pick your system. <a href="#first-launch" className="link">First time opening it?</a></p>
               <Segmented label="Operating system" value={os} onChange={setOs} options={(Object.keys(OS_LABEL) as Os[]).map((o) => ({ value: o, label: OS_LABEL[o] }))} />
             </div>
             <div className="os-grid">
@@ -226,6 +227,7 @@ export function Landing() {
                 </div>
               ))}
             </div>
+            <FirstLaunch os={os} setOs={setOs} />
             <div className="sub center" style={{ marginTop: 18 }}>All builds and checksums are on the <a href={RELEASES} className="link">releases page</a>.</div>
           </section>
         </div>
