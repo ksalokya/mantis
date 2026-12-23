@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { IconName } from '@mantis/core';
-import { ART, Chip, Icon, Logo, Segmented } from '@mantis/ui';
+import { ART, Icon, Logo, Segmented } from '@mantis/ui';
 import { AppWindow } from './AppWindow';
 import { Everyday, SlowDemo } from './Demos';
-import { FirstLaunch } from './FirstLaunch';
+import { DownloadBox } from './Download';
 import { RELEASE_CHANNEL } from '@mantis/core';
 import { DOWNLOADS, OS_LABEL, RELEASES, SOURCE, VERSION, detectOs, downloadUrl, type Os } from './os';
 
@@ -87,18 +87,13 @@ const HONEST: [string, string, IconName][] = [
   ['Nothing happens without you', 'Ending a process, changing fans or running a benchmark always asks first. Startup apps and files are only listed, never changed.', 'settings'],
 ];
 
-const OS_NOTES: Record<Os, string[]> = {
-  windows: ['CPU, memory, disks, network, apps and battery wear', 'GPU through nvidia-smi and Windows counters', 'Temperatures and fans when LibreHardwareMonitor runs', 'Optional admin access adds drive temperature and wear', 'No fan control: Windows has no standard way to do it'],
-  macos: ['CPU, memory, disks, network, apps and battery health', 'CPU and memory in the menu bar', 'Whole-laptop power draw on battery', 'Optional admin access adds chip power and live clock speed, plus temperature and fans on Intel Macs', 'No temperatures or fans on Apple silicon yet'],
-  linux: ['Everything from /proc and /sys, no extra tools', 'Temperatures and fans through hwmon', 'Fan control through hwmon PWM (needs root or a udev rule)', 'Optional admin access adds drive health and memory details', 'Ubuntu 24.04 and later: the .deb works as is; start the AppImage with --no-sandbox'],
-};
-
 const STATS: [string, string][] = [['21', 'screens'], ['3', 'operating systems'], ['0', 'accounts needed'], ['100%', 'on your computer']];
 
 export function Landing() {
   useReveal();
   const scrolled = useScrolled();
-  const [os, setOs] = useState<Os>(detectOs);
+  const [detected] = useState<Os>(detectOs);
+  const [os, setOs] = useState<Os>(detected);
   const [part, setPart] = useState<keyof typeof PARTS>('cpu');
   const primary = DOWNLOADS[os][0];
 
@@ -123,7 +118,7 @@ export function Landing() {
             <h1 className="display mega">See inside<br /><span className="grad">your machine.</span></h1>
             <p className="lead center">Mantis shows your CPU, GPU, memory, storage and fans as a live 3D model. See what is busy now, and find out why your computer was slow this morning.</p>
             <div className="cta">
-              <a className="btn primary lg shine" href={downloadUrl(primary.file)}>⤓ Download for {OS_LABEL[os]}</a>
+              <a className="btn primary lg shine" href={downloadUrl(primary.file)} onClick={() => setTimeout(() => document.getElementById('download')?.scrollIntoView({ behavior: 'smooth' }), 300)}>⤓ Download for {OS_LABEL[os]}</a>
               <a className="btn lg ghost" href="#explore">▶ Take the 3D tour</a>
             </div>
             <div className="sub">
@@ -213,21 +208,9 @@ export function Landing() {
             <div className="dl-hero reveal">
               <Logo size={46} word={false} />
               <h2 className="display big">Get Mantis <span className="grad">{VERSION}</span></h2>
-              <p className="lead center">Free. No account. Pick your system. <a href="#first-launch" className="link">First time opening it?</a></p>
-              <Segmented label="Operating system" value={os} onChange={setOs} options={(Object.keys(OS_LABEL) as Os[]).map((o) => ({ value: o, label: OS_LABEL[o] }))} />
+              <p className="lead center">Free. No account. Download, then follow the short steps to open it the first time.</p>
             </div>
-            <div className="os-grid">
-              {(Object.keys(OS_LABEL) as Os[]).map((o) => (
-                <div key={o} className={`card os reveal ${o === os ? 'on' : ''}`} onClick={() => setOs(o)}>
-                  <div className="row" style={{ justifyContent: 'space-between' }}><b style={{ fontSize: 17 }} className="display">{OS_LABEL[o]}</b>{o === os && <Chip tone="cyan">Your system</Chip>}</div>
-                  {DOWNLOADS[o].map((d) => (
-                    <a key={d.label} className="dl" href={downloadUrl(d.file)}><div><div>{d.label}</div><div className="sub">{d.note}</div></div><span className={`btn ${o === os ? 'primary' : ''}`}>⤓</span></a>
-                  ))}
-                  <ul className="sub">{OS_NOTES[o].map((n) => <li key={n}>{n}</li>)}</ul>
-                </div>
-              ))}
-            </div>
-            <FirstLaunch os={os} setOs={setOs} />
+            <DownloadBox os={os} setOs={setOs} detected={detected} />
             <div className="sub center" style={{ marginTop: 18 }}>All builds and checksums are on the <a href={RELEASES} className="link">releases page</a>.</div>
           </section>
         </div>

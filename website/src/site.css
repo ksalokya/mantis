@@ -162,20 +162,18 @@ section { padding: 96px 0; scroll-margin-top: 68px; }
 .dl-hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 24px 40px; border-radius: 24px; border: 1px solid var(--line); background: radial-gradient(ellipse 60% 80% at 50% 0%, color-mix(in srgb, var(--cyan) 16%, transparent), transparent 70%), color-mix(in srgb, var(--panel) 70%, transparent); }
 .dl-hero h2 { margin-top: 18px; }
 .dl-hero .lead { margin: 0 auto 22px; }
-.os-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
-.os { padding: 20px; border-radius: 16px; cursor: pointer; transition: border-color 0.25s, box-shadow 0.25s, opacity 0.6s, translate 0.6s; }
-.os:hover { border-color: var(--line-strong); }
-.os.on { border-color: color-mix(in srgb, var(--cyan) 55%, transparent); box-shadow: 0 0 0 1px var(--cyan-soft), 0 20px 50px -20px color-mix(in srgb, var(--cyan) 45%, transparent); }
-.os ul { padding-left: 16px; margin: 14px 0 0; line-height: 1.6; }
 .dl { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 13.5px; }
 .dl:hover .btn { border-color: var(--cyan); }
 
-/* ---------- First launch help ---------- */
-.first-launch { margin-top: 14px; padding: 26px; border-radius: 16px; transition: opacity 0.6s, translate 0.6s; }
-.fl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
-.fl-head h3 { margin: 0 0 6px; font-size: 20px; }
-.fl-head p { margin: 0; max-width: 620px; line-height: 1.55; }
-.fl-body { display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px; margin-top: 22px; align-items: start; }
+/* ---------- Download box: downloads and first-launch steps together ---------- */
+.dlbox { margin-top: 16px; padding: 26px; border-radius: 18px; border-color: color-mix(in srgb, var(--cyan) 40%, transparent); box-shadow: 0 0 0 1px var(--cyan-soft), 0 24px 60px -28px color-mix(in srgb, var(--cyan) 40%, transparent); transition: opacity 0.6s, translate 0.6s; }
+.dlbox-top { display: flex; justify-content: center; }
+.dlbox-body { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 40px; margin-top: 24px; align-items: start; }
+.dlbox-guide { padding-left: 40px; border-left: 1px solid var(--line); }
+.dlbox-eyebrow { font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cyan); margin-bottom: 6px; }
+.dlbox-notes { padding-left: 16px; margin: 6px 0 0; line-height: 1.6; }
+.fl-intro { margin: 0 0 16px; line-height: 1.55; }
+.fl-side { margin-top: 22px; }
 .fl-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; font-size: 14px; line-height: 1.55; }
 .fl-steps li { display: flex; gap: 12px; align-items: flex-start; }
 .fl-steps li > div { min-width: 0; flex: 1; }
@@ -208,9 +206,6 @@ section { padding: 96px 0; scroll-margin-top: 68px; }
 .mac-row + .mac-row { border-top: 0; }
 .mac-pop { color: #555; white-space: nowrap; }
 .mac .btnish { flex: none; color: #222; background: #fff; border-color: #bbb; border-radius: 6px; padding: 3px 10px; }
-.fl-sketch.term { background: #101418; color: #d6dde4; padding: 16px 18px; font-size: 12px; word-break: break-all; }
-.t-p { color: var(--cyan); }
-.t-ok { color: var(--green); margin-top: 6px; }
 
 /* ---------- Reveal on scroll ---------- */
 .reveal { opacity: 0; translate: 0 18px; transition: opacity 0.7s ease, translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
@@ -255,12 +250,11 @@ footer { border-top: 1px solid var(--line); padding: 40px 0; color: var(--muted)
   .aw-right { display: none; }
 }
 @media (max-width: 900px) {
-  .fl-body { grid-template-columns: 1fr; }
-  .fl-head { flex-direction: column; }
+  .dlbox-body { grid-template-columns: 1fr; }
+  .dlbox-guide { padding-left: 0; border-left: 0; padding-top: 24px; border-top: 1px solid var(--line); }
   .stats.site { margin-left: 24px; margin-right: 24px; }
   .split2 { grid-template-columns: 1fr; gap: 32px; }
   .sticky { position: static; }
-  .os-grid { grid-template-columns: 1fr; }
   .demo, .demo.wide { grid-column: 1 / -1; }
   .slow-info { grid-template-columns: 1fr; gap: 16px; }
   section { padding: 64px 0; }

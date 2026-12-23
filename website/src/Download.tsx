@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Segmented } from '@mantis/ui';
-import { DOWNLOADS, OS_LABEL, RELEASES, SOURCE, VERSION, type Os } from './os';
+import { DOWNLOADS, OS_LABEL, RELEASES, SOURCE, VERSION, downloadUrl, type Os } from './os';
 
 /**
- * Step-by-step help for the first launch. Mantis builds are not signed with a paid Apple or
+ * The download box, with step-by-step help for the first launch. Mantis builds are not signed with a paid Apple or
  * Microsoft certificate, so Windows SmartScreen and macOS Gatekeeper warn once. The sketches are
  * simplified drawings of those warnings, not screenshots, so they stay readable in both themes.
  */
@@ -25,7 +25,6 @@ const STEPS: Record<Os, Step[]> = {
     { title: <>Open Mantis again and click <b>Open Anyway</b>.</>, body: <>That’s it. macOS won’t ask again.</> },
   ],
   linux: [
-    { title: <>Linux doesn’t show a warning. Install the way you normally would.</> },
     { title: <><b>Debian, Ubuntu:</b></>, body: <Code>sudo apt install ./{file('linux', 2)}</Code> },
     { title: <><b>Fedora:</b></>, body: <Code>sudo dnf install ./{file('linux', 4)}</Code> },
     { title: <><b>AppImage:</b> make it runnable, then start it.</>, body: <><Code>{`chmod +x ${file('linux')}\n./${file('linux')}`}</Code><div className="sub" style={{ marginTop: 6 }}>On Ubuntu 24.04 and later, add <code>--no-sandbox</code> to the second line.</div></> },
@@ -76,43 +75,53 @@ function MacSketch() {
   );
 }
 
-function LinuxSketch() {
-  return (
-    <div className="fl-sketch term mono" aria-hidden="true">
-      <div><span className="t-p">$</span> chmod +x {file('linux')}</div>
-      <div><span className="t-p">$</span> ./{file('linux')}</div>
-      <div className="t-ok">Mantis {VERSION} is running</div>
-    </div>
-  );
-}
+const SKETCH: Record<Os, (() => ReactNode) | null> = { windows: WindowsSketch, macos: MacSketch, linux: null };
 
-const SKETCH: Record<Os, () => ReactNode> = { windows: WindowsSketch, macos: MacSketch, linux: LinuxSketch };
+const OS_NOTES: Record<Os, string[]> = {
+  windows: ['CPU, memory, disks, network, apps and battery wear', 'GPU through nvidia-smi and Windows counters', 'Temperatures and fans when LibreHardwareMonitor runs', 'Optional admin access adds drive temperature and wear', 'No fan control: Windows has no standard way to do it'],
+  macos: ['CPU, memory, disks, network, apps and battery health', 'CPU and memory in the menu bar', 'Whole-laptop power draw on battery', 'Optional admin access adds chip power and live clock speed, plus temperature and fans on Intel Macs', 'No temperatures or fans on Apple silicon yet'],
+  linux: ['Everything from /proc and /sys, no extra tools', 'Temperatures and fans through hwmon', 'Fan control through hwmon PWM (needs root or a udev rule)', 'Optional admin access adds drive health and memory details', 'Ubuntu 24.04 and later: the .deb works as is; start the AppImage with --no-sandbox'],
+};
 
-export function FirstLaunch({ os, setOs }: { os: Os; setOs: (o: Os) => void }) {
+/**
+ * One box per chosen OS: the downloads on the left and how to open Mantis the first time on the
+ * right, so nobody downloads without seeing the steps that follow.
+ */
+export function DownloadBox({ os, setOs, detected }: { os: Os; setOs: (o: Os) => void; detected: Os }) {
   const Sketch = SKETCH[os];
   return (
-    <div className="card first-launch reveal" id="first-launch">
-      <div className="fl-head">
-        <div>
-          <h3 className="display">First time opening Mantis</h3>
-          <p className="sub">
-            {os === 'linux'
-              ? 'Quick install commands for each package.'
-              : <>Your system will warn you once, because Mantis isn’t signed with a paid {os === 'macos' ? 'Apple' : 'Microsoft'} certificate yet. The warning doesn’t mean anything is wrong with the app. Here’s how to get past it.</>}
-          </p>
-        </div>
-        <Segmented label="Operating system" value={os} onChange={setOs} options={(Object.keys(OS_LABEL) as Os[]).map((o) => ({ value: o, label: OS_LABEL[o] }))} />
+    <div className="card dlbox reveal" id="first-launch">
+      <div className="dlbox-top">
+        <Segmented label="Operating system" value={os} onChange={setOs} options={(Object.keys(OS_LABEL) as Os[]).map((o) => ({ value: o, label: o === detected ? `${OS_LABEL[o]} · yours` : OS_LABEL[o] }))} />
       </div>
-      <div className="fl-body">
-        <ol className="fl-steps">
-          {STEPS[os].map((s, i) => (
-            <li key={i}><span className="fl-n">{i + 1}</span><div><div>{s.title}</div>{s.body && <div className="sub fl-sb">{s.body}</div>}</div></li>
+      <div className="dlbox-body">
+        <div>
+          <div className="dlbox-eyebrow">Download for {OS_LABEL[os]}</div>
+          {DOWNLOADS[os].map((d, i) => (
+            <a key={d.label} className="dl" href={downloadUrl(d.file)}><div><div>{d.label}</div><div className="sub">{d.note}</div></div><span className={`btn ${i === 0 ? 'primary' : ''}`}>⤓</span></a>
           ))}
-          {EXTRA[os] && <li className="fl-extra"><span className="fl-n">?</span><div className="sub">{EXTRA[os]}</div></li>}
-        </ol>
-        <div className="fl-side">
-          <Sketch />
-          <div className="sub fl-cap">Simplified drawing. Yours may look a little different.</div>
+          <div className="dlbox-eyebrow" style={{ marginTop: 22 }}>What works on {OS_LABEL[os]}</div>
+          <ul className="sub dlbox-notes">{OS_NOTES[os].map((n) => <li key={n}>{n}</li>)}</ul>
+        </div>
+        <div className="dlbox-guide">
+          <div className="dlbox-eyebrow">{os === 'linux' ? 'Install' : 'Then open it the first time'}</div>
+          <p className="sub fl-intro">
+            {os === 'linux'
+              ? 'Linux doesn’t show a warning. Install the way you normally would.'
+              : <>{OS_LABEL[os]} will warn you once, because Mantis isn’t signed with a paid {os === 'macos' ? 'Apple' : 'Microsoft'} certificate yet. Nothing is wrong with the app. Here’s how to get past it.</>}
+          </p>
+          <ol className="fl-steps">
+            {STEPS[os].map((st, i) => (
+              <li key={i}><span className="fl-n">{i + 1}</span><div><div>{st.title}</div>{st.body && <div className="sub fl-sb">{st.body}</div>}</div></li>
+            ))}
+            {EXTRA[os] && <li className="fl-extra"><span className="fl-n">?</span><div className="sub">{EXTRA[os]}</div></li>}
+          </ol>
+          {Sketch && (
+            <div className="fl-side">
+              <Sketch />
+              <div className="sub fl-cap">Simplified drawing. Yours may look a little different.</div>
+            </div>
+          )}
         </div>
       </div>
       <div className="fl-verify sub">
