@@ -154,7 +154,7 @@ export default function FanControlPage() {
         <button className="btn primary" disabled={!canWrite || !!pending} title={canWrite ? undefined : cap.reason} onClick={apply}>{draft.mode === 'auto' ? 'Hand back to firmware' : `Apply to ${GROUP_LABEL[group]} fans`}</button>
       </div>
 
-      <ConfirmDialog open={keepOpen} title="Keep these fan settings?" okLabel="Keep" countdown={15} onOk={() => setKeepOpen(false)} onCancel={revert}>
+      <ConfirmDialog open={keepOpen} title="Keep these fan settings?" okLabel="Keep" countdown={15} onOk={async () => { setKeepOpen(false); await run('keep', { group }); refresh(); }} onCancel={revert}>
         Listen to your fans and check the temperatures. If you do nothing, Mantis reverts to firmware control in 15 seconds.
       </ConfirmDialog>
       <Toast message={result?.message} ok={result?.ok} />

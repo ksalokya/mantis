@@ -30,13 +30,13 @@ export function topicOf(q: string): Topic {
  * Explains what the readings show. It runs entirely on this computer, reads metrics only,
  * and can never change anything: every suggested action opens the screen where you decide.
  */
-export async function analyze(ctx: ScreenContext, question: string): Promise<Answer> {
+export async function analyze(ctx: ScreenContext, question: string, names: boolean): Promise<Answer> {
   const when = parseWhen(question);
-  return when ? answerHistory(ctx, question, when) : liveAnswer(ctx, question);
+  return when ? answerHistory(ctx, question, when, names) : liveAnswer(ctx, question, names);
 }
 
-/** The state right now, whatever time the question mentions. */
-export async function liveAnswer(ctx: ScreenContext, question: string): Promise<Answer> {
+/** The state right now, whatever time the question mentions. App names appear only when `names` is true. */
+export async function liveAnswer(ctx: ScreenContext, question: string, names: boolean): Promise<Answer> {
   const topic = topicOf(question);
   const p = ctx.platform;
   const th = ctx.settings().thresholds;
@@ -79,7 +79,7 @@ export async function liveAnswer(ctx: ScreenContext, question: string): Promise<
   addCause(gT !== undefined && gT >= th.gpuTempC - 5, `GPU is near its temperature limit (${gT?.toFixed(0)} °C), so it may lower clocks.`, 'GPU temperature', { label: 'Switch GPU fans to the Performance curve', screen: 'fan-control', kind: 'review' });
   addCause(cpuT !== undefined && cpuT >= th.cpuTempC - 5, `CPU is near its limit (${cpuT?.toFixed(0)} °C) and may throttle.`, 'CPU temperature', { label: 'Look at CPU cooling', screen: 'thermals', kind: 'review' });
   addCause(busiestCore > 90 && cpu.loadPct < 60, `One core is maxed (${busiestCore.toFixed(0)}%) — the app is limited by single-core speed.`, `CPU (${cpu.loadPct.toFixed(0)}%, no core maxed)`, { label: 'See which app owns the busy core', screen: 'cpu', kind: 'review' });
-  addCause(cpu.loadPct >= th.cpuPct, `CPU is busy overall (${cpu.loadPct.toFixed(0)}%). Top: ${top?.name} at ${top?.cpuPct.toFixed(0)}%.`, '', { label: `Review ${top?.name ?? 'the top process'}`, screen: 'processes', kind: 'review' });
+  addCause(cpu.loadPct >= th.cpuPct, `CPU is busy overall (${cpu.loadPct.toFixed(0)}%).${names && top ? ` Top: ${top.name} at ${top.cpuPct.toFixed(0)}%.` : ''}`, '', { label: `Review ${(names && top?.name) || 'the top process'}`, screen: 'processes', kind: 'review' });
   addCause(memPct >= th.memPct, `Memory is nearly full (${memPct.toFixed(0)}%), so the system pages to disk.`, `memory (${memPct.toFixed(0)}% used)`, { label: 'Find what is using memory', screen: 'memory', kind: 'review' });
   addCause(!!lowDisk, `${lowDisk?.name} is low on space, which slows writes and updates.`, 'storage space', { label: 'Free up space on the drive', screen: 'storage', kind: 'manual' });
   if (slowFan) actions.push({ label: 'Clean the fan with compressed air', screen: 'fans', kind: 'manual' });

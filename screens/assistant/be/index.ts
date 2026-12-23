@@ -52,6 +52,12 @@ function mayShareNames(ctx: ScreenContext): boolean {
   return a.provider === 'local' && isThisComputer(a.baseUrl);
 }
 
+/** Whether answers may show app names: the built-in assistant stays on this computer, so only "Never" hides them. */
+function showsNames(ctx: ScreenContext): boolean {
+  const a = ctx.settings().assistant;
+  return !a.provider || a.provider === 'builtin' ? a.shareProcessNames !== 'never' : mayShareNames(ctx);
+}
+
 /** The CPU check ends with "Top: <app> at 40%." — cut that when names are private. */
 export const withoutApp = (cause: string) => cause.replace(/\s*Top: .*$/, '');
 
@@ -65,8 +71,8 @@ function isThisComputer(url: string): boolean {
 
 /** What the model is told about this computer. App names only when allowed. */
 async function systemPrompt(ctx: ScreenContext, question: string): Promise<string> {
-  const a = await liveAnswer(ctx, question);
   const share = mayShareNames(ctx);
+  const a = await liveAnswer(ctx, question, share);
   const now = Date.now();
   const asked = parseWhen(question, now);
   const day = { from: now - 86_400_000, to: now };
@@ -146,10 +152,10 @@ export default defineBackend<AssistantSnapshot>({
         { q: 'Why was it slow in the last hour?', icon: 'history', past: true },
         { q: 'What was using my CPU yesterday?', icon: 'processes', past: true },
       ],
-      now: await liveAnswer(ctx, 'general').then((a) => ({ summary: a.summary.replace(/^Looking at system health: (.)/, (_, c: string) => c.toUpperCase()), measurements: a.measurements, issues: a.causes.length })),
+      now: await liveAnswer(ctx, 'general', showsNames(ctx)).then((a) => ({ summary: a.summary.replace(/^Looking at system health: (.)/, (_, c: string) => c.toUpperCase()), measurements: a.measurements, issues: a.causes.length })),
       history: { days: ctx.settings().historyDays, bytes: await ctx.history.sizeBytes().catch(() => 0) },
-      sharesNames: !s.provider || s.provider === 'builtin' ? s.shareProcessNames !== 'never' : mayShareNames(ctx),
-      ...(await recent(ctx, !s.provider || s.provider === 'builtin' ? s.shareProcessNames !== 'never' : mayShareNames(ctx))),
+      sharesNames: showsNames(ctx),
+      ...(await recent(ctx, showsNames(ctx))),
     };
   },
   // The assistant reads and explains. None of these actions change anything on the computer.
@@ -187,7 +193,7 @@ export default defineBackend<AssistantSnapshot>({
         const msgs = (a.messages ?? []).slice(-12).map((m) => ({ role: m.role, content: String(m.content).slice(0, 4000) }));
         const q = [...msgs].reverse().find((m) => m.role === 'user')?.content ?? '';
         if (!s.enabled) return { ok: false, message: 'The assistant is off.' };
-        if (!s.provider || s.provider === 'builtin') return { ok: true, message: '', data: { answer: await analyze(ctx, q.slice(0, 300)) } satisfies ChatReply };
+        if (!s.provider || s.provider === 'builtin') return { ok: true, message: '', data: { answer: await analyze(ctx, q.slice(0, 300), showsNames(ctx)) } satisfies ChatReply };
         try {
           const text = await chat(await config(ctx), await systemPrompt(ctx, q), msgs);
           return { ok: true, message: '', data: { text: text || '(The model sent an empty reply.)' } satisfies ChatReply };

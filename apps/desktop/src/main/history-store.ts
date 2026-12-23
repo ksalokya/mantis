@@ -12,6 +12,8 @@ import type { HistorySample, HistoryStore, PlatformAdapter } from '@mantis/platf
 export class FileHistoryStore implements HistoryStore {
   private dir = join(app.getPath('userData'), 'history');
   private pending: string[] = [];
+  /** True while the readings are demo data: events then are not this computer's and are not kept. */
+  isDemo: () => boolean = () => false;
 
   private fileFor(t: number) {
     return join(this.dir, `${new Date(t).toISOString().slice(0, 10)}.jsonl`);
@@ -24,6 +26,7 @@ export class FileHistoryStore implements HistoryStore {
   }
 
   mark(event: string) {
+    if (this.isDemo()) return;
     this.pending.push(event);
   }
 

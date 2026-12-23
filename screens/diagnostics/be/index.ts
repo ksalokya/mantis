@@ -108,8 +108,8 @@ async function scan(ctx: ScreenContext): Promise<{ out: Draft[]; checks: Check[]
   for (const f of fans) {
     const rpm = valueOf(f.rpm);
     const duty = valueOf(f.dutyPct);
-    if (rpm === 0 && duty !== undefined && duty > 20 && held(`fan0-${f.id}`, true, 10_000)) out.push({ id: `fan-stop-${f.id}`, severity: f.type === 'pump' ? 'critical' : 'warning', category: 'Cooling', title: `${f.label} not spinning`, detail: `0 RPM at ${duty.toFixed(0)}% duty.`, measured: `0 RPM at ${duty.toFixed(0)}% duty`, cause: 'Unplugged, blocked or failed fan', next: 'Check the cable and that nothing blocks the blades.', screen: 'fans' });
-    else since.delete(`fan0-${f.id}`);
+    // held() resets its own timer when the condition stops holding.
+    if (held(`fan0-${f.id}`, rpm === 0 && duty !== undefined && duty > 20, 10_000)) out.push({ id: `fan-stop-${f.id}`, severity: f.type === 'pump' ? 'critical' : 'warning', category: 'Cooling', title: `${f.label} not spinning`, detail: `0 RPM at ${duty!.toFixed(0)}% duty.`, measured: `0 RPM at ${duty!.toFixed(0)}% duty`, cause: 'Unplugged, blocked or failed fan', next: 'Check the cable and that nothing blocks the blades.', screen: 'fans' });
     if (rpm && duty !== undefined && f.maxRpm && held(`fanlow-${f.id}`, rpm < (duty / 100) * f.maxRpm * (t.fanBelowCurvePct / 100), 60_000)) out.push({ id: `fan-low-${f.id}`, severity: 'warning', category: 'Cooling', title: `${f.label} below expected speed`, detail: `${rpm.toFixed(0)} RPM at ${duty.toFixed(0)}% duty.`, measured: `${rpm.toFixed(0)} RPM, expected about ${((duty / 100) * f.maxRpm).toFixed(0)}`, cause: 'Dust build-up, a worn bearing or a loose fan cable', next: 'Clean the fan; if it stays low, replace it.', screen: 'fans' });
   }
   const b = valueOf(power.battery);

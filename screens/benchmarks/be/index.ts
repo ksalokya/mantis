@@ -77,9 +77,22 @@ const workerFile = () => {
 async function parallel(kind: 'cpu' | 'memory', threads: number, seconds: number): Promise<number[]> {
   const file = workerFile();
   if (!file) return [kind === 'cpu' ? cpuKernel(seconds, () => !!running?.stopped) : memoryKernel(seconds, () => !!running?.stopped)];
-  const workers = Array.from({ length: threads }, () => new Worker(file, { workerData: { kind, seconds } }));
-  running!.stopWorkers = () => workers.forEach((w) => w.postMessage('stop'));
-  return Promise.all(workers.map((w) => new Promise<number>((res, rej) => { w.once('message', res); w.once('error', rej); })));
+  const stop = new SharedArrayBuffer(4);
+  const flag = new Int32Array(stop);
+  const workers = Array.from({ length: threads }, () => new Worker(file, { workerData: { kind, seconds, stop } }));
+  running!.stopWorkers = () => Atomics.store(flag, 0, 1);
+  if (running!.stopped) Atomics.store(flag, 0, 1);
+  try {
+    return await Promise.all(workers.map((w) => new Promise<number>((res, rej) => {
+      w.once('message', res);
+      w.once('error', rej);
+      w.once('exit', (code) => rej(new Error(`A benchmark thread exited early (code ${code})`)));
+    })));
+  } finally {
+    // Every thread ends with the run, also when one of them failed.
+    Atomics.store(flag, 0, 1);
+    await Promise.all(workers.map((w) => w.terminate()));
+  }
 }
 
 /** Sequential write + read of a temporary file, then it is deleted. */
@@ -89,29 +102,35 @@ async function storage(seconds: number): Promise<number> {
   const end = Date.now() + (seconds * 1000) / 2;
   let written = 0;
   const t0 = Date.now();
-  const fh = await fs.open(file, 'w');
-  try {
-    while (Date.now() < end && !running?.stopped && written < 2 * 1024 ** 3) {
-      await fh.write(chunk);
-      written += chunk.length;
-    }
-    await fh.sync();
-  } finally {
-    await fh.close();
-  }
-  const writeBps = written / ((Date.now() - t0) / 1000);
-  const t1 = Date.now();
-  const rh = await fs.open(file, 'r');
+  let writeBps = 0;
   let read = 0;
+  let t1 = 0;
+  // The file is deleted whatever happens, also when a write fails because the disk is full.
   try {
-    const buf = Buffer.alloc(chunk.length);
-    while (!running?.stopped) {
-      const { bytesRead } = await rh.read(buf, 0, buf.length, read);
-      if (!bytesRead) break;
-      read += bytesRead;
+    const fh = await fs.open(file, 'w');
+    try {
+      while (Date.now() < end && !running?.stopped && written < 2 * 1024 ** 3) {
+        await fh.write(chunk);
+        written += chunk.length;
+      }
+      await fh.sync();
+    } finally {
+      await fh.close();
+    }
+    writeBps = written / ((Date.now() - t0) / 1000);
+    t1 = Date.now();
+    const rh = await fs.open(file, 'r');
+    try {
+      const buf = Buffer.alloc(chunk.length);
+      while (!running?.stopped) {
+        const { bytesRead } = await rh.read(buf, 0, buf.length, read);
+        if (!bytesRead) break;
+        read += bytesRead;
+      }
+    } finally {
+      await rh.close();
     }
   } finally {
-    await rh.close();
     await fs.unlink(file).catch(() => undefined);
   }
   const readBps = read / Math.max(0.001, (Date.now() - t1) / 1000);
@@ -123,7 +142,8 @@ function guard(ctx: ScreenContext) {
   const limit = ctx.settings().thresholds.cpuTempC;
   const t = setInterval(async () => {
     if (!running) return clearInterval(t);
-    const cpu = await ctx.platform.cpu();
+    const cpu = await ctx.platform.cpu().catch(() => undefined);
+    if (!cpu) return; // no reading this second; the next one decides
     const temp = valueOf(cpu.packageTempC);
     if (temp !== undefined) running.peak = Math.max(running.peak ?? 0, temp);
     if (temp !== undefined && temp >= limit) stopRun(`Stopped at the safe limit (${temp.toFixed(0)} °C)`);
@@ -170,6 +190,8 @@ export default defineBackend<BenchSnapshot>({
   async snapshot(ctx) {
     const fromHistory = await (loaded ??= loadPast(ctx));
     let live: BenchSnapshot['running'];
+    // A GPU run whose window went away never reports back: do not let it block benchmarks for good.
+    if (running?.kind === 'gpu' && Date.now() - running.startedAt > (running.seconds + 60) * 1000) running = undefined;
     if (running) {
       const [cpu, gpus] = await Promise.all([ctx.platform.cpu(), ctx.platform.gpus()]);
       live = { kind: running.kind, startedAt: running.startedAt, seconds: running.seconds, cpuPct: cpu.loadPct, tempC: valueOf(cpu.packageTempC), gpuTempC: primaryGpu(gpus) ? valueOf(primaryGpu(gpus)!.tempC) : undefined };
@@ -207,12 +229,18 @@ export default defineBackend<BenchSnapshot>({
         detail: () => 'Renders a heavy 3D scene for about 20 seconds. Fans will get louder. You can stop it at any time.',
         okLabel: 'Start',
       },
-      async run() {
+      // The scene renders in the app window. The run is tracked here too, so the snapshot carries the
+      // live GPU temperature the window checks against the limit.
+      async run(ctx) {
+        if (running) return { ok: false, message: 'A benchmark is already running.' };
+        running = { kind: 'gpu', startedAt: Date.now(), seconds: DURATION.gpu, stopped: false };
+        ctx.history.mark('GPU benchmark started');
         return { ok: true, message: 'GPU benchmark started.' };
       },
     },
     recordGpu: {
       async run(ctx, a: { score: number; seconds: number; stoppedEarly?: string }) {
+        if (running?.kind === 'gpu') running = undefined;
         const r: BenchResult = { kind: 'gpu', at: Date.now(), score: Math.round(a.score), unit: 'points', seconds: a.seconds, stoppedEarly: a.stoppedEarly };
         results.unshift(r);
         ctx.history.mark(`GPU benchmark: ${r.score} points`);

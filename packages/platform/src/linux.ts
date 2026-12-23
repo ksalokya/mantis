@@ -379,16 +379,24 @@ export class LinuxAdapter extends BaseAdapter implements PlatformAdapter {
     const temps = await this.temperatures();
     const out: DiskInfo[] = [];
     const seenDev = new Set<string>();
+    // Throughput belongs to the physical drive (deviceId), and totals count it once per drive. Partition
+    // counters would make each volume report only its own share, so use the whole drive's counters,
+    // and read them once per drive: a second read in the same pass would see no time pass.
+    const devRates = new Map<string, { rr?: number; wr?: number; busy?: number }>();
     for (const [dev, mount, fsType] of mounts) {
       const part = dev.replace('/dev/', '').replace(/^mapper\//, '');
       if (seenDev.has(part)) continue;
       seenDev.add(part);
       const parent = (await exists(`/sys/block/${part}`)) ? part : part.replace(/p?\d+$/, '');
-      const s = devStats.get(part) ?? devStats.get(parent);
-      const now = Date.now();
-      const rr = s ? this.rates.rate(`dr:${part}`, s.r, now) : undefined;
-      const wr = s ? this.rates.rate(`dw:${part}`, s.w, now) : undefined;
-      const busy = s ? this.rates.rate(`dms:${part}`, s.ms, now) : undefined;
+      const statKey = devStats.has(parent) ? parent : part;
+      const s = devStats.get(statKey);
+      let r = devRates.get(statKey);
+      if (!r) {
+        const now = Date.now();
+        r = s ? { rr: this.rates.rate(`dr:${statKey}`, s.r, now), wr: this.rates.rate(`dw:${statKey}`, s.w, now), busy: this.rates.rate(`dms:${statKey}`, s.ms, now) } : {};
+        devRates.set(statKey, r);
+      }
+      const { rr, wr, busy } = r;
       let total: number | undefined;
       let free: number | undefined;
       try {

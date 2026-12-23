@@ -28,6 +28,7 @@ let overlay: BrowserWindow | null = null;
 const settings = new SettingsStore();
 const history = new FileHistoryStore();
 let platform: PlatformAdapter = createPlatform({ demo: settings.get().demoTelemetry });
+history.isDemo = () => platform.name === 'demo';
 const shared = new Map<string, unknown>();
 // If the user cancels the password prompt, the switch goes back off so the app never re-asks on its own.
 const elevated = new ElevatedManager(() => void settings.set({ elevated: { enabled: false } }).then(applySettings));
@@ -204,7 +205,11 @@ function applySettings(s: Settings) {
   nativeTheme.themeSource = s.theme === 'auto' ? 'system' : s.theme;
   app.setLoginItemSettings({ openAtLogin: s.startWithOs, openAsHidden: true });
   const wantDemo = s.demoTelemetry;
-  if (wantDemo !== (platform.name === 'demo')) platform = createPlatform({ demo: wantDemo });
+  if (wantDemo !== (platform.name === 'demo')) {
+    // Fans driven on the old data source go back to firmware: demo settings must never reach real fans.
+    void releaseFans();
+    platform = createPlatform({ demo: wantDemo });
+  }
   elevated.sync(s.elevated.enabled && !wantDemo);
   // Widget changes show at once on an open overlay.
   if (overlay && !overlay.isDestroyed()) {
@@ -352,12 +357,29 @@ app.whenReady().then(() => {
 // A second copy quits before it is ready; globalShortcut throws if touched then.
 app.on('will-quit', () => { if (app.isReady()) globalShortcut.unregisterAll(); });
 
-app.on('before-quit', async () => {
+/** Hands every fan Mantis touched back to firmware, through the adapter that drove it. */
+async function releaseFans(): Promise<void> {
+  const releaseAll = shared.get('fan-control:releaseAll') as (() => Promise<string[]>) | undefined;
+  if (releaseAll) {
+    await releaseAll().catch(() => undefined);
+    return;
+  }
+  const touched = (shared.get('fan-control:touched') as Set<string> | undefined) ?? new Set<string>();
+  for (const id of [...touched]) await platform.restoreFanAuto(id).then(() => touched.delete(id), () => undefined);
+}
+
+// Electron does not wait for an async before-quit handler, so hold the quit until the fans are handed back.
+let fansReleased = false;
+app.on('before-quit', (e) => {
   (app as any).quitting = true;
+  if (fansReleased) return;
+  e.preventDefault();
   void elevated.stop();
-  // Hand every fan we touched back to firmware control.
-  const touched = (shared.get('fan-control:touched') as Set<string> | undefined) ?? new Set();
-  for (const id of touched) await platform.restoreFanAuto(id).catch(() => undefined);
+  const giveUp = new Promise<void>((r) => setTimeout(r, 5000)); // a hung driver must not stop the app from closing
+  void Promise.race([releaseFans(), giveUp]).finally(() => {
+    fansReleased = true;
+    app.quit();
+  });
 });
 
 app.on('window-all-closed', () => {

@@ -63,6 +63,15 @@ export default defineBackend<ProcessesSnapshot>({
         return { ok: true, message: a.suspend ? `${a.name} is paused.` : `${a.name} resumed.` };
       },
     },
+    resume: {
+      // Resuming a paused process is the safe direction, so it does not ask.
+      async run(ctx, a: Args) {
+        const p = await guard(ctx, a.pid);
+        if (isResult(p)) return p;
+        await ctx.platform.suspendProcess(a.pid, false);
+        return { ok: true, message: `${a.name} resumed.` };
+      },
+    },
     priority: {
       confirm: { title: 'Change priority?', detail: (a: Args & { priority: Priority }) => `${a.name} will run at ${a.priority} priority until it restarts.`, okLabel: 'Change' },
       async run(ctx, a: Args & { priority: Priority }) {

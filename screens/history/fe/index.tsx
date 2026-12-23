@@ -95,7 +95,7 @@ export default function HistoryPage() {
       actions={<>
         <Segmented label="Range" value={range} onChange={(r) => { setRange(r); live(); }} options={(Object.keys(RANGES) as RangeKey[]).map((k) => ({ value: k, label: k }))} />
         <button className="btn" disabled={!!pending} onClick={async () => { await run('snapshot', {}); refresh(); }}>Snapshot</button>
-        <button className="btn" disabled={!!pending} onClick={() => run('exportCsv', { range })}>Export</button>
+        <button className="btn" disabled={!!pending} onClick={() => run('exportCsv', { range, ...win })}>Export</button>
       </>}>
       <Card style={{ marginBottom: 14 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}>

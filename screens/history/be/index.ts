@@ -78,12 +78,19 @@ export default defineBackend<HistorySnapshot>({
       },
     },
     exportCsv: {
-      async run(ctx, a: { range: RangeKey }) {
-        const to = Date.now();
+      // Exports the window on screen: the same rules as the snapshot, so a window in the past exports that window.
+      async run(ctx, a: { range: RangeKey; from?: number; to?: number }) {
+        const range = (a?.range as RangeKey) in RANGES ? a.range : '1h';
+        const now = Date.now();
+        const pf = Number(a?.from), pt = Number(a?.to);
+        const fixed = Number.isFinite(pf) && Number.isFinite(pt) && pt > pf && pt - pf <= RANGES['7d'];
+        const to = fixed ? Math.min(pt, now) : now;
+        const from = fixed ? pf : to - RANGES[range];
         const ids = METRICS.map((m) => m.id);
-        const samples = await ctx.history.query(ids, to - RANGES[a?.range ?? '1h'], to, 100_000);
+        const samples = await ctx.history.query(ids, from, to, 100_000);
         const csv = ['time,' + ids.join(','), ...samples.map((s) => [new Date(s.t).toISOString(), ...ids.map((m) => s.v[m] ?? '')].join(','))].join('\n');
-        const file = await ctx.saveFile(`mantis-history-${a?.range ?? '1h'}.csv`, csv);
+        const stamp = (t: number) => new Date(t).toISOString().slice(0, 16).replace(':', '');
+        const file = await ctx.saveFile(fixed ? `mantis-history-${stamp(from)}-to-${stamp(to)}.csv` : `mantis-history-${range}.csv`, csv);
         return file ? { ok: true, message: `Saved to ${file}` } : { ok: false, message: 'Export cancelled.' };
       },
     },

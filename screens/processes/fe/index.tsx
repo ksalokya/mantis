@@ -109,12 +109,13 @@ export default function ProcessesPage() {
             <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 14 }}>
               <button className="btn" disabled={!!pending || sel.protected} onClick={() => act('end')}>End task</button>
               <button className="btn" disabled={!!pending || sel.protected} onClick={() => act('suspend', { suspend: true })}>Suspend</button>
+              <button className="btn" disabled={!!pending || sel.protected} title="Continue a suspended process" onClick={() => act('resume')}>Resume</button>
               <select className="btn" aria-label="Priority" disabled={!!pending || sel.protected} value="" onChange={(e: { target: { value: string } }) => e.target.value && act('priority', { priority: e.target.value })}>
                 <option value="">Priority…</option><option value="low">Low</option><option value="below">Below normal</option><option value="normal">Normal</option><option value="above">Above normal</option><option value="high">High</option>
               </select>
               <button className="btn" disabled={!sel.path} onClick={() => act('reveal')}>Open location</button>
               <button className="btn" onClick={() => run('copy', { text: details })}>Copy details</button>
-              <button className="btn danger" disabled={!!pending || sel.protected} onClick={() => act('forceEnd')}>Force end</button>
+              <button className="btn danger" style={{ gridColumn: '1 / -1' }} disabled={!!pending || sel.protected} onClick={() => act('forceEnd')}>Force end</button>
             </div>
             <div className="sub" style={{ marginTop: 10 }}>Actions run with your current rights and always ask first. System processes need an administrator tool.</div>
           </Card>

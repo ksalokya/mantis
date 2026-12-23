@@ -27,7 +27,7 @@ export function historyLines(s: HistorySummary, label: string, names: boolean): 
 }
 
 /** The built-in answer, with no AI model. */
-export async function answerHistory(ctx: ScreenContext, question: string, w: TimeWindow): Promise<Answer> {
+export async function answerHistory(ctx: ScreenContext, question: string, w: TimeWindow, names: boolean): Promise<Answer> {
   const s = await historyFor(ctx, w);
   const base = { question, topic: 'history' as const, ruledOut: [], basedOn: `Recorded history, ${w.label}` };
   const open = { label: 'See it on the timeline', screen: 'history', kind: 'review' as const };
@@ -40,14 +40,14 @@ export async function answerHistory(ctx: ScreenContext, question: string, w: Tim
   const m = s.metrics;
   let summary: string;
   if (about === 'mem' && m['mem.used']) {
-    const big = [...s.apps].sort((a, b) => b.peakMemMB - a.peakMemMB)[0];
+    const big = names ? [...s.apps].sort((a, b) => b.peakMemMB - a.peakMemMB)[0] : undefined;
     summary = `${cap}, memory use was ${m['mem.used'].avg.toFixed(0)}% on average and reached ${m['mem.used'].peak.toFixed(0)}% at ${time(m['mem.used'].peakAt)}.${big ? ` Of the busiest apps, ${big.name} held the most (up to ${(big.peakMemMB / 1024).toFixed(1)} GB).` : ''}`;
   } else if (about === 'temp') {
     summary = m['cpu.temp'] ? `${cap}, the CPU was ${m['cpu.temp'].avg.toFixed(0)} °C on average and reached ${m['cpu.temp'].peak.toFixed(0)} °C at ${time(m['cpu.temp'].peakAt)}.` : `${cap}, no temperature was recorded: this computer does not report one.`;
   } else if (about === 'gpu') {
     summary = m['gpu.load'] ? `${cap}, the GPU was ${m['gpu.load'].avg.toFixed(0)}% busy on average and reached ${m['gpu.load'].peak.toFixed(0)}% at ${time(m['gpu.load'].peakAt)}. Mantis does not record which app used it.` : `${cap}, no GPU reading was recorded.`;
   } else {
-    summary = `${cap}, ${top ? `${top.name} used the most CPU: ${top.avgCpu.toFixed(1)}% on average, ${top.peakCpu.toFixed(0)}% at its highest.` : 'no app list was recorded.'}${m['cpu.load'] ? ` The whole CPU averaged ${m['cpu.load'].avg.toFixed(0)}%.` : ''}`;
+    summary = `${cap}, ${!names ? 'app names are hidden by your settings.' : top ? `${top.name} used the most CPU: ${top.avgCpu.toFixed(1)}% on average, ${top.peakCpu.toFixed(0)}% at its highest.` : 'no app list was recorded.'}${m['cpu.load'] ? ` The whole CPU averaged ${m['cpu.load'].avg.toFixed(0)}%.` : ''}`;
   }
   return {
     ...base,
@@ -55,10 +55,10 @@ export async function answerHistory(ctx: ScreenContext, question: string, w: Tim
     confidence: s.recordedMs > (w.to - w.from) * 0.5 ? 'high' : 'medium',
     measurements: [
       ...['cpu.load', 'mem.used', 'cpu.temp', 'gpu.load'].filter((k) => m[k]).map((k) => ({ label: LABEL[k][0], value: `avg ${m[k].avg.toFixed(0)}${LABEL[k][1]} · max ${m[k].peak.toFixed(0)}${LABEL[k][1]}` })),
-      ...s.apps.slice(0, 4).map((a) => ({ label: a.name, value: `${a.avgCpu.toFixed(1)}% CPU · ${(a.peakMemMB / 1024).toFixed(1)} GB` })),
+      ...(names ? s.apps : []).slice(0, 4).map((a) => ({ label: a.name, value: `${a.avgCpu.toFixed(1)}% CPU · ${(a.peakMemMB / 1024).toFixed(1)} GB` })),
       { label: 'Recorded', value: fmtDuration(s.recordedMs / 1000) },
     ],
-    causes: s.slow.slice(-5).reverse().map((x) => `Slow at ${time(x.from)} for ${Math.max(1, Math.round((x.to - x.from) / 60_000))} min: ${reasonText(x.reasons)} at the limit${x.apps[0] ? `, mostly ${x.apps[0].name}` : ''}.`),
+    causes: s.slow.slice(-5).reverse().map((x) => `Slow at ${time(x.from)} for ${Math.max(1, Math.round((x.to - x.from) / 60_000))} min: ${reasonText(x.reasons)} at the limit${names && x.apps[0] ? `, mostly ${x.apps[0].name}` : ''}.`),
     actions: [open],
   };
 }
