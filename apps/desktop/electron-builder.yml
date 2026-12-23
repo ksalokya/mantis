@@ -40,7 +40,16 @@ linux:
   maintainer: ksalokya
   executableName: mantis
   target: [AppImage, deb, rpm]
+  # One PNG per size: the desktop only looks up to 512x512, so a lone 1024px icon showed as a gear.
+  icon: icons
   artifactName: Mantis-${version}-linux-${arch}.${ext}
   desktop:
     Name: Mantis
     Comment: System resource monitor
+    StartupWMClass: Mantis
+deb:
+  afterInstall: build/linux/after-install.sh
+  afterRemove: build/linux/after-remove.sh
+rpm:
+  afterInstall: build/linux/after-install.sh
+  afterRemove: build/linux/after-remove.sh

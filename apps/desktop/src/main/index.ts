@@ -12,6 +12,10 @@ import { secrets } from './secret-store';
 
 const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL;
 
+// productName "Mantis" names the app (and its Linux window class, so the dock shows the right
+// icon). Keep settings and history where earlier versions, named "@mantis/desktop", put them.
+app.setPath('userData', join(app.getPath('appData'), '@mantis', 'desktop'));
+
 // On Linux, Chromium's GPU process logs "GetVSyncParametersIfAvailable() failed" (and similar
 // GL noise) whenever the compositor doesn't report vsync timing. It's harmless, so keep
 // Chromium's own logging to fatal errors only. Set MANTIS_CHROMIUM_LOGS=1 to see everything.
@@ -121,6 +125,8 @@ function createWindow(hash = '') {
     minHeight: 560,
     show: false,
     title: 'Mantis',
+    // Windows and macOS take the icon from the app bundle; Linux needs it on the window.
+    ...(process.platform === 'linux' ? { icon: join(__dirname, '../../resources/icon.png') } : {}),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#080B12' : '#F4F7FB',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     autoHideMenuBar: true,
